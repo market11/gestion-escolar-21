@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Gestión Escolar</title>
+    <style>
+        * { box-sizing: border-box; font-family: system-ui, 'Segoe UI', 'Roboto', sans-serif; }
+        body { background: #f0f7ff; margin: 0; padding: 20px; }
+        .container { max-width: 1600px; margin: 0 auto; }
+        
+        .tabs { display: flex; gap: 8px; border-bottom: 2px solid #cbd5e1; margin-bottom: 24px; flex-wrap: wrap; }
+        .tab-button { background: #e2e8f0; border: none; padding: 12px 24px; font-size: 1rem; font-weight: bold; border-radius: 20px 20px 0 0; cursor: pointer; transition: 0.2s; color: #1e3c72; }
+        .tab-button.active { background: white; border-bottom: 3px solid #2a7f6e; color: #2a7f6e; }
+        .tab-button.disabled { opacity: 0.5; pointer-events: none; }
+        .tab-content { display: none; background: white; border-radius: 24px; padding: 20px 28px; margin-bottom: 30px; box-shadow: 0 8px 20px rgba(0,0,0,0.05); }
+        .tab-content.active { display: block; }
+
+        h2, h3, h4 { color: #1e3c72; font-weight: 600; }
+        .form-row { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-end; margin-bottom: 20px; }
+        .form-group { flex: 1; min-width: 120px; }
+        label { display: block; font-weight: 500; margin-bottom: 6px; color: #0f3b5c; }
+        input, select, button { padding: 10px 14px; border-radius: 16px; border: 1px solid #cbd5e1; font-size: 0.95rem; background: white; }
+        button { background: #2a7f6e; color: white; font-weight: bold; border: none; cursor: pointer; transition: 0.2s; width: auto; padding: 10px 24px; }
+        button:hover { background: #1e5f52; transform: scale(1.01); }
+        .btn-primary { background: #3b82f6; }
+        .btn-secondary { background: #3b6e9e; }
+        .btn-success { background: #22c55e; }
+        .btn-danger { background: #b91c1c; }
+        .btn-example { background: #6c757d; }
+        .btn-export { background: #0f5b4a; }
+        .btn-warning { background: #d97706; }
+        .btn-print { background: #b45309; color: white; }
+        .grupo-botones { display: flex; flex-wrap: wrap; gap: 15px; margin-top: 15px; align-items: center; }
+        .table-wrapper { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; background: white; border-radius: 20px; }
+        th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid #e2e8f0; font-size: 0.9rem; }
+        th { background-color: #eef2ff; font-weight: 600; color: #1e3c72; white-space: nowrap; }
+        .grupo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px; margin-top: 20px; }
+        .grupo-card { background: #ffffffdd; border-radius: 20px; border: 1px solid #cbd5e1; overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
+        .grupo-header { background: #1e3c72; color: white; padding: 12px 16px; font-weight: bold; font-size: 1.2rem; display: flex; justify-content: space-between; }
+        .grupo-body { padding: 12px; max-height: 400px; overflow-y: auto; }
+        .alumno-item { padding: 6px 8px; border-bottom: 1px solid #e2e8f0; font-size: 0.85rem; display: flex; justify-content: space-between; }
+        .genero-h { color: #1e3a8a; font-weight: bold; background: #dbeafe; padding: 2px 8px; border-radius: 20px; display: inline-block; }
+        .genero-m { color: #9d174d; font-weight: bold; background: #fce7f3; padding: 2px 8px; border-radius: 20px; display: inline-block; }
+        .stats { background: #f8fafc; padding: 10px; border-radius: 16px; margin-top: 12px; font-size: 0.8rem; display: flex; justify-content: space-between; }
+        .badge { padding: 3px 10px; border-radius: 12px; font-size: 0.75rem; font-weight: 600; display: inline-block; }
+        .badge-success { background: #22c55e; color: white; }
+        .badge-warning { background: #f59e0b; color: white; }
+        .badge-danger { background: #ef4444; color: white; }
+        .contacto-box { background: #f1f5f9; border-radius: 20px; padding: 15px; margin-top: 20px; font-size: 0.9rem; }
+        .error-box { background: #fee2e2; color: #991b1b; border-left: 4px solid #dc2626; padding: 10px 14px; border-radius: 8px; font-size: 0.9rem; margin-top: 8px; display: none; }
+        
+        .form-registro { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 20px; padding: 20px; margin-bottom: 16px; }
+        .seccion-extra { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 16px; margin-top: 15px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .columna-extra h4 { margin: 0 0 10px; font-size: 0.9rem; color: #64748b; border-bottom: 1px solid #f1f5f9; padding-bottom: 6px; }
+        .fila-inputs-extra { display: flex; gap: 10px; flex-wrap: wrap; }
+        .fila-inputs-extra .form-group { min-width: 110px; }
+        
+        @media (max-width: 900px) { .seccion-extra { grid-template-columns: 1fr; } }
+        @media (max-width: 768px) { .form-row { flex-direction: column; gap: 10px; } }
+        
+        .modal-overlay { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.4); z-index:999; align-items:center; justify-content:center; }
+        .modal-content { background:white; border-radius:24px; padding:24px; max-width:700px; width:90%; max-height:90vh; overflow-y:auto; box-shadow:0 20px 50px rgba(0,0,0,0.2); animation: slideUp 0.2s ease; }
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        
+        .btn-toggle-lista { display:flex; align-items:center; gap:8px; background:white; border:1.5px solid #cbd5e1; color:#1e3c72; border-radius:20px; padding:7px 18px; cursor:pointer; }
+        #seccionTablaAlumnos { display:none; }
+        .genero-toggle { display:flex; border-radius:12px; overflow:hidden; border:1.5px solid #cbd5e1; }
+        .genero-toggle input { display:none; }
+        .genero-toggle label { flex:1; text-align:center; padding:9px 16px; cursor:pointer; font-weight:700; background:white; color:#94a3b8; }
+        .genero-toggle input:checked + label { background:#dbeafe; color:#1e40af; }
+        
+        #toastContainer { position: fixed; bottom: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+        .toast { pointer-events: auto; padding: 14px 18px; border-radius: 16px; background: white; box-shadow: 0 8px 24px rgba(0,0,0,0.15); animation: toastIn 0.25s ease forwards; border-left: 5px solid; cursor: pointer; margin-bottom: 5px; }
+        .toast.success { border-color: #22c55e; }
+        .toast.error { border-color: #ef4444; }
+        .toast.info { border-color: #3b82f6; }
+        @keyframes toastIn { from { opacity:0; transform:translateX(40px); } to { opacity:1; transform:translateX(0); } }
+        @keyframes toastOut { from { opacity:1; transform:translateX(0); } to { opacity:0; transform:translateX(40px); } }
+
+        .search-bar { display: flex; gap: 10px; margin: 15px 0; align-items: center; flex-wrap: wrap; }
+        .search-bar input { flex: 1; min-width: 200px; padding: 10px 14px; border-radius: 16px; border: 1px solid #cbd5e1; }
+        .pagination { display: flex; gap: 8px; justify-content: center; margin: 15px 0; align-items: center; }
+        .pagination button { padding: 8px 16px; border-radius: 12px; background: #e2e8f0; border: none; cursor: pointer; font-weight: 500; }
+        .pagination button:disabled { opacity: 0.5; cursor: not-allowed; }
+        .pagination-info { font-size: 0.9rem; color: #64748b; margin: 0 10px; }
+        
+        .priority-badge { padding: 2px 8px; border-radius: 12px; font-size: 0.7rem; font-weight: bold; display: inline-block; }
+        .p1 { background: #22c55e; color: white; }
+        .p2 { background: #3b82f6; color: white; }
+        .p3 { background: #f59e0b; color: white; }
+        .p4 { background: #ef4444; color: white; }
+        .p5 { background: #9ca3af; color: white; }
+
+        /* 🔧 Estilos de Impresión */
+        @media print {
+            body { background: white; padding: 0; }
+            .no-print { display: none !important; }
+            .hide-print { display: none !important; }
+            .tab-content { display: block !important; border: none; box-shadow: none; }
+            .grupo-grid { display: flex; flex-wrap: wrap; gap: 15px; column-count: 2; }
+            .grupo-card { break-inside: avoid; margin-bottom: 15px; border: 1px solid #ccc; }
+            .grupo-header { background: #1e3c72 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .stats, .badge, .priority-badge, .genero-h, .genero-m { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            table { font-size: 10px; width: 100%; }
+            th, td { padding: 4px; }
+        }
+        
+        .print-controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 15px 0; padding: 10px; background: #f8fafc; border-radius: 16px; }
+        .print-controls select, .print-controls button { font-size: 0.85rem; padding: 8px 12px; }
+        .group-checks { display: flex; gap: 15px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+        .group-checks label { display: flex; align-items: center; gap: 4px; font-size: 0.85rem; cursor: pointer; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>📋 Sistema de Gestión Escolar</h1>
+
+    <div class="tabs no-print">
+        <button class="tab-button active" data-tab="alumnos">📝 Alumnos</button>
+        <button class="tab-button" data-tab="distribucion">🎯 Distribución</button>
+        <button class="tab-button" data-tab="dist-talleres">📊 Dist. Talleres</button>
+        <button class="tab-button" data-tab="ajustes">⚙️ Ajustes</button>
+    </div>
+
+    <!-- PESTAÑA ALUMNOS -->
+    <div id="tab-alumnos" class="tab-content active">
+        <h2>Registro de alumnos</h2>
+        <div class="form-registro no-print">
+            <div class="form-row">
+                <div class="form-group" style="flex: 0 0 140px;">
+                    <label for="folio">Folio (Disponible)</label>
+                    <input type="text" id="folio" placeholder="F-001" style="background:#eef2ff; font-weight:bold; color:#1e3c72; width:100%; text-align:center;">
+                </div>
+                <div class="form-group" style="flex: 3; min-width: 250px;">
+                    <label for="nombre">Nombre completo</label>
+                    <input type="text" id="nombre" placeholder="Apellido Nombre(s)" style="width: 100%; transition: width 0.2s;">
+                </div>
+                <div class="form-group" style="flex: 0 0 130px;"><label for="calificacion">Calif. Gral (6-10)</label><input type="number" id="calificacion" min="6" max="10" value="8" style="width:100%;"></div>
+                <div class="form-group" style="flex: 0 0 120px;"><label>Género</label>
+                    <div class="genero-toggle" role="radiogroup">
+                        <input type="radio" name="genero" id="generoH" value="Hombre" checked><label for="generoH">H</label>
+                        <input type="radio" name="genero" id="generoM" value="Mujer"><label for="generoM">M</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="seccion-extra">
+                <div class="columna-extra">
+                    <h4>📋 Preferencias de Taller (Seleccione orden)</h4>
+                    <div class="fila-inputs-extra">
+                        <div class="form-group"><label for="pref1">1ª Opción</label><select id="pref1" style="width:100%;"><option value="circuitos">⚡ Circuitos</option><option value="ofimatica">📑 Ofimática</option><option value="informatica">🖥️ Informática</option><option value="turismo">🌎 Turismo</option></select></div>
+                        <div class="form-group"><label for="pref2">2ª Opción</label><select id="pref2" style="width:100%;"><option value="ofimatica" selected>📑 Ofimática</option><option value="circuitos">⚡ Circuitos</option><option value="informatica">🖥️ Informática</option><option value="turismo">🌎 Turismo</option></select></div>
+                        <div class="form-group"><label for="pref3">3ª Opción</label><select id="pref3" style="width:100%;"><option value="informatica" selected>🖥️ Informática</option><option value="circuitos">⚡ Circuitos</option><option value="ofimatica">📑 Ofimática</option><option value="turismo">🌎 Turismo</option></select></div>
+                        <div class="form-group"><label for="pref4">4ª Opción</label><select id="pref4" style="width:100%;"><option value="turismo" selected>🌎 Turismo</option><option value="circuitos">⚡ Circuitos</option><option value="ofimatica">📑 Ofimática</option><option value="informatica">🖥️ Informática</option></select></div>
+                    </div>
+                </div>
+                <div class="columna-extra">
+                    <h4>📊 Calificaciones de Talleres (0-10)</h4>
+                    <div class="fila-inputs-extra">
+                        <div class="form-group"><label for="t_circuitos">⚡ Circuitos</label><input type="number" id="t_circuitos" min="0" max="10" step="1" value="0" style="width:100%;"></div>
+                        <div class="form-group"><label for="t_ofimatica">📑 Ofimática</label><input type="number" id="t_ofimatica" min="0" max="10" step="1" value="0" style="width:100%;"></div>
+                        <div class="form-group"><label for="t_informatica">🖥️ Informática</label><input type="number" id="t_informatica" min="0" max="10" step="1" value="0" style="width:100%;"></div>
+                        <div class="form-group"><label for="t_turismo">🌎 Turismo</label><input type="number" id="t_turismo" min="0" max="10" step="1" value="0" style="width:100%;"></div>
+                    </div>
+                    <div id="avisoValidacionTalleres" class="error-box" role="alert">⚠️ <strong>Campos requeridos:</strong> Complete las calificaciones de los 4 talleres antes de guardar.</div>
+                    <!-- 🔧 BOTÓN AGREGAR MOVIDO AQUÍ -->
+                    <div style="margin-top:15px; text-align:right;">
+                        <button id="btnAgregar" style="width:100%; max-width:200px;">➕ Agregar Alumno</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grupo-botones no-print">
+            <button id="btnCargarEjemplo" class="btn-example">🎲 Cargar 170 alumnos ejemplo</button>
+            <button id="btnLimpiarLista" class="btn-danger">🗑️ Limpiar</button>
+            <button id="btnExportarAlumnos" class="btn-export">📎 Exportar Lista</button>
+            <button id="btnImprimirLista" class="btn-print">🖨️ Imprimir Lista</button>
+            <button id="btnGuardarEstado" class="btn-secondary">💾 Guardar</button>
+        </div>
+
+        <div style="display:flex;gap:10px;align-items:center;margin:15px 0;" class="no-print">
+            <h2 style="margin:0;">📋 Lista (<span id="totalAlumnosSpan">0</span>)</h2>
+            <button class="btn-toggle-lista" id="btnToggleLista" onclick="toggleLista()">👁 Ver/Ocultar</button>
+        </div>
+
+        <div id="seccionTablaAlumnos">
+            <div class="search-bar no-print">
+                <input type="text" id="buscadorAlumnos" placeholder="🔍 Buscar por folio o nombre...">
+                <select id="filtroGenero"><option value="">Todos los géneros</option><option value="Hombre">👨 Hombres</option><option value="Mujer">👩 Mujeres</option></select>
+                <select id="filtroTaller"><option value="">Todos los talleres</option><option value="circuitos">⚡ Circuitos</option><option value="ofimatica">📑 Ofimática</option><option value="informatica">🖥️ Informática</option><option value="turismo">🌎 Turismo</option></select>
+            </div>
+            
+            <div class="table-wrapper">
+                <table id="tablaAlumnos">
+                    <thead><tr><th>Folio</th><th>Nombre</th><th>Calif. Gral</th><th>⚡ Circ.</th><th>📑 Ofim.</th><th>🖥️ Info.</th><th>🌎 Tur.</th><th>Género</th><th class="no-print">Acciones</th></tr></thead>
+                    <tbody id="cuerpoTabla"><tr><td colspan="9" style="padding:20px;text-align:center;color:#94a3b8;">No hay alumnos registrados</td></tr></tbody>
+                </table>
+            </div>
+            
+            <div class="pagination no-print" id="paginationContainer" style="display:none;">
+                <button id="btnPaginaAnterior">« Anterior</button>
+                <span class="pagination-info">Página <span id="paginaActualSpan">1</span> de <span id="totalPaginasSpan">1</span></span>
+                <button id="btnPaginaSiguiente">Siguiente »</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PESTAÑA DISTRIBUCIÓN -->
+    <div id="tab-distribucion" class="tab-content">
+        <h2>Distribución de Grupos</h2>
+        <p style="color:#64748b;">Distribuir <span id="totalDistSpan">0</span> alumnos registrados.</p>
+        <div class="grupo-botones no-print">
+            <button id="btnDistribuirAleatorio">🔀 Aleatorio</button>
+            <button id="btnDistribuirPorCalificacion">📊 Por Calificación</button>
+            <button id="btnDistribuirPorGenero">👥 Por Género</button>
+            <button id="btnConfigurarGrupos" class="btn-secondary">⚙️ Configurar Grupos</button>
+        </div>
+        
+        <!-- 🔧 CONTROLES DE IMPRESIÓN DE GRUPOS -->
+        <div id="printGroupControls" class="print-controls no-print" style="display:none;">
+            <div style="width:100%; display:flex; justify-content:space-between; align-items:center;">
+                <strong>🖨️ Imprimir Grupos:</strong>
+                <div>
+                    <button id="btnPrintAllGroups" class="btn-print" style="margin-right:5px;">Todos</button>
+                    <button id="btnPrintSelectedGroups" class="btn-secondary">Seleccionados</button>
+                </div>
+            </div>
+            <div id="groupCheckboxes" class="group-checks"></div>
+        </div>
+
+        <div id="resultadosGrupos" style="display:none;margin-top:20px;">
+            <div id="contenedorGrupos" class="grupo-grid"></div>
+        </div>
+    </div>
+
+    <!-- PESTAÑA DISTRIBUCIÓN DE TALLERES POR LOTES -->
+    <div id="tab-dist-talleres" class="tab-content">
+        <h2>📊 Distribución de Talleres por Lotes</h2>
+        <p style="color:#64748b;">Asigna talleres respetando <strong>lotes de grupos (ABC, DEF, GHI)</strong> + <strong>prioridad por calificación y preferencia</strong>.</p>
+        
+        <div class="seccion-extra" style="background:#f0f9ff;border:1px solid #bae6fd;">
+            <div class="columna-extra">
+                <h4>⚙️ Configuración de Distribución</h4>
+                <div class="fila-inputs-extra">
+                    <div class="form-group"><label>Alumnos por taller/grupo</label><input type="number" id="alumnosPorTallerGrupo" value="5" min="1" max="15"></div>
+                    <div class="form-group"><label>Grupos por lote (ej: A-B-C)</label><input type="number" id="gruposPorLote" value="3" min="1" max="6"></div>
+                </div>
+                <div style="margin-top:10px;font-size:0.85rem;color:#475569;"><strong>Ejemplo:</strong> Con 5 al/taller y 3 grupos/lote → Informática: 5 de ABC, luego 5 de DEF, etc.</div>
+            </div>
+            <div class="columna-extra">
+                <h4>🎯 Sistema de Prioridad</h4>
+                <div class="stats" style="display:block;font-size:0.85rem;">
+                    <div><strong class="p1" style="padding:2px 6px;border-radius:8px;">P1</strong> Nota 9-10 + 1ª opción</div>
+                    <div><strong class="p2" style="padding:2px 6px;border-radius:8px;">P2</strong> Nota 8 + 2ª opción</div>
+                    <div><strong class="p3" style="padding:2px 6px;border-radius:8px;">P3</strong> Nota 7 + 3ª opción</div>
+                    <div><strong class="p4" style="padding:2px 6px;border-radius:8px;">P4</strong> Nota 6 + 4ª opción</div>
+                    <div style="margin-top:8px;padding-top:8px;border-top:1px solid #e2e8f0;"><em>Si hay empate: se prioriza mayor calificación general</em></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grupo-botones no-print" style="margin-bottom:15px;">
+            <button id="btnCargarGruposDistribucion" class="btn-primary">📥 Cargar Grupos</button>
+            <button id="btnDistribuirTalleresGrupos" class="btn-success">🎯 Distribuir</button>
+            <button id="btnExportarDistribucionTalleres" class="btn-export">📎 Exportar Excel</button>
+            <button id="btnResetDistribucionTalleres" class="btn-danger">🔄 Resetear</button>
+        </div>
+
+        <!-- 🔧 CONTROLES DE IMPRESIÓN TALLERES -->
+        <div class="print-controls no-print">
+            <strong>🖨️ Opciones de Impresión:</strong>
+            <select id="printTallerSelect"><option value="all">Todos los talleres</option><option value="circuitos">⚡ Circuitos</option><option value="ofimatica">📑 Ofimática</option><option value="informatica">🖥️ Informática</option><option value="turismo">🌎 Turismo</option></select>
+            <select id="printLoteSelect"><option value="all">Todos los lotes</option></select>
+            <button id="btnImprimirDistTalleres" class="btn-print">Imprimir Selección</button>
+        </div>
+
+        <div class="search-bar no-print">
+            <select id="filtroTallerDistribucion"><option value="">Todos los talleres</option><option value="circuitos">⚡ Circuitos</option><option value="ofimatica">📑 Ofimática</option><option value="informatica">🖥️ Informática</option><option value="turismo">🌎 Turismo</option></select>
+            <select id="filtroLoteDistribucion"><option value="">Todos los lotes</option></select>
+            <span id="infoDistribucion" style="font-size:0.9rem;color:#64748b;margin-left:auto;"></span>
+        </div>
+
+        <div id="contenedorDistribucionTalleres" class="grupo-grid"></div>
+    </div>
+
+    <!-- PESTAÑA AJUSTES -->
+    <div id="tab-ajustes" class="tab-content">
+        <h2>Ajustes del Administrador</h2>
+        <div id="activacionPanel" style="background: #fff3e0; padding: 15px; border-radius: 20px; margin-bottom: 20px;">
+            <h3>🔐 Activación del Sistema</h3>
+            <input type="password" id="serialActivacion" placeholder="Ingrese Número de Serie" style="max-width:300px;">
+            <button id="btnActivarSistema" class="btn-warning">🔓 Activar</button>
+        </div>
+        <div class="form-row no-print">
+            <div class="form-group"><label>Escuela</label><input type="text" id="escuela"></div>
+            <div class="form-group"><label>Ciclo</label><input type="text" id="ciclo"></div>
+            <div class="form-group"><label>Director/a</label><input type="text" id="director"></div>
+        </div>
+        <div class="grupo-botones no-print">
+            <button id="btnGuardarConfig">💾 Guardar Config</button>
+            <button id="btnExportarBD">📤 Exportar BD (JSON)</button>
+            <button id="btnImportarBD">📥 Importar BD</button>
+            <input type="file" id="fileImport" accept=".json" style="display:none;">
+        </div>
+        <div class="contacto-box no-print">
+            <strong>📞 Soporte Técnico</strong><br>
+            📱 Celular: 9513945266 | 👤 Ing. José Emmanuel Chan
+        </div>
+    </div>
+</div>
+
+<!-- MODAL CONFIGURAR GRUPOS -->
+<div id="modalConfig" class="modal-overlay">
+    <div class="modal-content" style="max-width: 400px;">
+        <h3>⚙️ Configurar Grupos</h3>
+        <div class="form-row" style="flex-direction: column; gap: 12px; margin-top: 15px;">
+            <div class="form-group"><label for="cfgNumGrupos">Número de grupos (1-26)</label><input type="number" id="cfgNumGrupos" min="1" max="26" value="6"></div>
+            <div class="form-group"><label for="cfgAlumnosGrupo">Alumnos por grupo</label><input type="number" id="cfgAlumnosGrupo" min="5" value="25"></div>
+        </div>
+        <div class="grupo-botones" style="margin-top: 20px; justify-content: flex-end;">
+            <button id="btnCerrarConfig" class="btn-secondary">Cancelar</button>
+            <button id="btnGuardarConfigGrupos" class="btn-success">💾 Guardar y Ajustar</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL EDITAR -->
+<div id="modalEditar" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-content">
+        <h3>✏️ Editar Alumno</h3>
+        <div class="form-row">
+            <div class="form-group"><label>Folio</label><input type="text" id="editFolio" readonly></div>
+            <div class="form-group" style="flex:2;"><label>Nombre</label><input type="text" id="editNombre"></div>
+            <div class="form-group"><label>Calif.</label><input type="number" id="editCalificacion" min="6" max="10"></div>
+        </div>
+        <div class="seccion-extra" style="margin-top:0;">
+            <div class="columna-extra">
+                <h4>Preferencias</h4>
+                <div class="fila-inputs-extra">
+                    <div class="form-group"><label>1ª</label><select id="edit_pref1"><option value="circuitos">⚡</option><option value="ofimatica">📑</option><option value="informatica">🖥️</option><option value="turismo">🌎</option></select></div>
+                    <div class="form-group"><label>2ª</label><select id="edit_pref2"><option value="circuitos">⚡</option><option value="ofimatica">📑</option><option value="informatica">🖥️</option><option value="turismo">🌎</option></select></div>
+                    <div class="form-group"><label>3ª</label><select id="edit_pref3"><option value="circuitos">⚡</option><option value="ofimatica">📑</option><option value="informatica">🖥️</option><option value="turismo">🌎</option></select></div>
+                    <div class="form-group"><label>4ª</label><select id="edit_pref4"><option value="circuitos">⚡</option><option value="ofimatica">📑</option><option value="informatica">🖥️</option><option value="turismo">🌎</option></select></div>
+                </div>
+            </div>
+            <div class="columna-extra">
+                <h4>Notas Talleres</h4>
+                <div class="fila-inputs-extra">
+                    <div class="form-group"><label>⚡</label><input type="number" id="edit_t_circuitos" min="0" max="10" step="1"></div>
+                    <div class="form-group"><label>📑</label><input type="number" id="edit_t_ofimatica" min="0" max="10" step="1"></div>
+                    <div class="form-group"><label>🖥️</label><input type="number" id="edit_t_informatica" min="0" max="10" step="1"></div>
+                    <div class="form-group"><label>🌎</label><input type="number" id="edit_t_turismo" min="0" max="10" step="1"></div>
+                </div>
+            </div>
+        </div>
+        <div class="grupo-botones"><button id="btnGuardarEdicion" class="btn-success">💾 Guardar</button><button id="btnCancelarEdicion" class="btn-secondary">Cancelar</button></div>
+    </div>
+</div>
+
+<div id="toastContainer"></div>
+
+<script>
+    // ========== ESTADO ==========
+    let alumnos = [];
+    let ultimaDistribucion = null;
+    let configuracion = { escuela: '', ciclo: '', director: '' };
+    let appUnlocked = false;
+    let numGrupos = 6;
+    let alumnosPorGrupo = 25;
+    let cuposTalleres = { circuitos: 40, ofimatica: 40, informatica: 40, turismo: 40 };
+    let datosTalleres = {};
+    let alumnoEditandoIndex = -1;
+    let paginaActual = 1;
+    const POR_PAGINA = 25;
+    let filtroBusqueda = '';
+    let filtroGenero = '';
+    let filtroTaller = '';
+    
+    let gruposDistribuidos = null;
+    let distribucionTalleres = {};
+    let configDistribucion = { alumnosPorTallerGrupo: 5, gruposPorLote: 3 };
+    let ultimoMetodoDistribucion = 'aleatorio';
+
+    // ========== PERSISTENCIA ==========
+    function guardar() {
+        localStorage.setItem('sistemaEscolar', JSON.stringify({ 
+            alumnos, ultimaDistribucion, configuracion, appUnlocked, 
+            numGrupos, alumnosPorGrupo, cuposTalleres, distribucionTalleres 
+        }));
+    }
+    function cargar() {
+        const d = JSON.parse(localStorage.getItem('sistemaEscolar') || '{}');
+        if(d.alumnos) alumnos = d.alumnos;
+        if(d.configuracion) { configuracion = d.configuracion; document.getElementById('escuela').value = configuracion.escuela || ''; document.getElementById('ciclo').value = configuracion.ciclo || ''; document.getElementById('director').value = configuracion.director || ''; }
+        if(d.cuposTalleres) cuposTalleres = d.cuposTalleres;
+        if(d.appUnlocked) { appUnlocked = true; document.getElementById('activacionPanel').style.display='none'; }
+        if(d.distribucionTalleres) distribucionTalleres = d.distribucionTalleres;
+        calcularSiguienteFolio();
+        actualizarTabla();
+    }
+
+    // ========== UI & TOAST ==========
+    function mostrarMensaje(msg, tipo) {
+        const t = document.createElement('div'); t.className = `toast ${tipo}`; t.innerHTML = `<strong>${tipo.toUpperCase()}:</strong> ${msg}`;
+        document.getElementById('toastContainer').appendChild(t); 
+        setTimeout(()=>{ t.style.animation='toastOut 0.3s forwards'; setTimeout(()=>t.remove(), 300); }, 3000);
+    }
+    window.toggleLista = function() { const s = document.getElementById('seccionTablaAlumnos'); s.style.display = s.style.display==='none'?'block':'none'; actualizarTabla(); };
+    
+    function obtenerAlumnosFiltrados() {
+        let resultado = [...alumnos];
+        if(filtroBusqueda.trim()) { const term = filtroBusqueda.toLowerCase(); resultado = resultado.filter(a => a.folio.toLowerCase().includes(term) || a.nombre.toLowerCase().includes(term)); }
+        if(filtroGenero) resultado = resultado.filter(a => a.genero === filtroGenero);
+        if(filtroTaller) resultado = resultado.filter(a => (a.taller_asignado||'').toLowerCase().includes(filtroTaller));
+        return resultado;
+    }
+    
+    function renderizarTablaPaginada(lista) {
+        const total = lista.length;
+        const totalPaginas = Math.ceil(total / POR_PAGINA) || 1;
+        if(paginaActual > totalPaginas) paginaActual = totalPaginas;
+        if(paginaActual < 1) paginaActual = 1;
+        
+        const inicio = (paginaActual - 1) * POR_PAGINA;
+        const pagina = lista.slice(inicio, inicio + POR_PAGINA);
+        const t = document.getElementById('cuerpoTabla'); t.innerHTML = '';
+        if(total === 0) { t.innerHTML = '<tr><td colspan="9" style="text-align:center;">No hay alumnos registrados</td></tr>'; document.getElementById('paginationContainer').style.display = 'none'; return; }
+        
+        pagina.forEach(a => {
+            const ct = a.cal_talleres || {circuitos:0, ofimatica:0, informatica:0, turismo:0};
+            t.innerHTML += `<tr>
+                <td>${a.folio}</td><td>${a.nombre}</td><td style="text-align:center;font-weight:bold;">${a.calificacion}</td>
+                <td style="text-align:center;">${ct.circuitos}</td><td style="text-align:center;">${ct.ofimatica}</td><td style="text-align:center;">${ct.informatica}</td><td style="text-align:center;">${ct.turismo}</td>
+                <td><span class="${a.genero==='Hombre'?'genero-h':'genero-m'}">${a.genero}</span></td>
+                <td class="no-print"><button onclick="editarPorFolio('${a.folio}')">✏️</button> <button onclick="eliminarPorFolio('${a.folio}')" style="background:#ef4444">🗑️</button></td>
+            </tr>`;
+        });
+        
+        const pagination = document.getElementById('paginationContainer');
+        if(totalPaginas > 1) {
+            pagination.style.display = 'flex';
+            document.getElementById('paginaActualSpan').textContent = paginaActual;
+            document.getElementById('totalPaginasSpan').textContent = totalPaginas;
+            document.getElementById('btnPaginaAnterior').disabled = paginaActual === 1;
+            document.getElementById('btnPaginaSiguiente').disabled = paginaActual === totalPaginas;
+        } else { pagination.style.display = 'none'; }
+        document.getElementById('totalAlumnosSpan').textContent = `${total}${total !== alumnos.length ? ` (de ${alumnos.length})` : ''}`;
+    }
+    
+    window.eliminarPorFolio = function(folio) { const i = alumnos.findIndex(a => a.folio === folio); if(i >= 0 && confirm('¿Eliminar este alumno?')) { alumnos.splice(i,1); calcularSiguienteFolio(); actualizarTabla(); guardar(); mostrarMensaje('Alumno eliminado', 'info'); } };
+    window.editarPorFolio = function(folio) { const i = alumnos.findIndex(a => a.folio === folio); if(i >= 0) editar(i); };
+    
+    function actualizarTabla() {
+        document.getElementById('totalDistSpan').textContent = alumnos.length;
+        renderizarTablaPaginada(obtenerAlumnosFiltrados());
+    }
+
+    // ========== CRUD & VALIDACIÓN ==========
+    function validarCalificacionesTalleres(calT) {
+        return ['circuitos','ofimatica','informatica','turismo'].every(t => calT[t] !== undefined && calT[t] !== '' && !isNaN(calT[t]) && calT[t] >= 0 && calT[t] <= 10);
+    }
+    
+    function calcularSiguienteFolio() {
+        let maxNum = 0;
+        alumnos.forEach(a => { const m = a.folio.match(/\d+/); if(m) maxNum = Math.max(maxNum, parseInt(m[0])); });
+        document.getElementById('folio').value = `F-${String(maxNum + 1).padStart(3, '0')}`;
+    }
+
+    document.getElementById('btnAgregar').onclick = () => {
+        const f = document.getElementById('folio').value.trim();
+        const n = document.getElementById('nombre').value.trim();
+        const c = parseInt(document.getElementById('calificacion').value);
+        const g = document.getElementById('generoH').checked ? 'Hombre' : 'Mujer';
+        if(!f || !n || isNaN(c)) return mostrarMensaje('Complete los datos obligatorios', 'error');
+        if(c < 6 || c > 10) return mostrarMensaje('Calificación general entre 6 y 10', 'error');
+        if(alumnos.some(x=>x.folio===f)) return mostrarMensaje('Folio repetido', 'error');
+
+        const calTalleres = { circuitos: parseInt(document.getElementById('t_circuitos').value)||0, ofimatica: parseInt(document.getElementById('t_ofimatica').value)||0, informatica: parseInt(document.getElementById('t_informatica').value)||0, turismo: parseInt(document.getElementById('t_turismo').value)||0 };
+        if(!validarCalificacionesTalleres(calTalleres)) { document.getElementById('avisoValidacionTalleres').style.display='block'; return; }
+
+        alumnos.push({ folio: f, nombre: n, calificacion: c, genero: g, pref1: document.getElementById('pref1').value, pref2: document.getElementById('pref2').value, pref3: document.getElementById('pref3').value, pref4: document.getElementById('pref4').value, cal_talleres: calTalleres, taller_asignado: '', estado: '' });
+        calcularSiguienteFolio();
+        actualizarTabla(); guardar();
+        document.getElementById('nombre').value=''; document.getElementById('nombre').focus();
+        mostrarMensaje('✅ Alumno agregado', 'success');
+    };
+
+    window.editar = function(i) {
+        const a = alumnos[i]; alumnoEditandoIndex = i;
+        document.getElementById('editFolio').value = a.folio; document.getElementById('editNombre').value = a.nombre; document.getElementById('editCalificacion').value = a.calificacion;
+        document.getElementById('edit_pref1').value = a.pref1||'circuitos'; document.getElementById('edit_pref2').value = a.pref2||'ofimatica'; document.getElementById('edit_pref3').value = a.pref3||'informatica'; document.getElementById('edit_pref4').value = a.pref4||'turismo';
+        const ct = a.cal_talleres||{};
+        document.getElementById('edit_t_circuitos').value = ct.circuitos??0; document.getElementById('edit_t_ofimatica').value = ct.ofimatica??0; document.getElementById('edit_t_informatica').value = ct.informatica??0; document.getElementById('edit_t_turismo').value = ct.turismo??0;
+        document.getElementById('modalEditar').style.display='flex';
+    };
+    document.getElementById('btnGuardarEdicion').onclick = function() {
+        if(alumnoEditandoIndex < 0) return;
+        const c = parseInt(document.getElementById('editCalificacion').value);
+        if(c < 6 || c > 10) return mostrarMensaje('Calificación entre 6 y 10', 'error');
+        const calTalleres = { circuitos: parseInt(document.getElementById('edit_t_circuitos').value)||0, ofimatica: parseInt(document.getElementById('edit_t_ofimatica').value)||0, informatica: parseInt(document.getElementById('edit_t_informatica').value)||0, turismo: parseInt(document.getElementById('edit_t_turismo').value)||0 };
+        if(!validarCalificacionesTalleres(calTalleres)) return mostrarMensaje('Complete las 4 notas de talleres', 'error');
+        
+        alumnos[alumnoEditandoIndex].nombre = document.getElementById('editNombre').value;
+        alumnos[alumnoEditandoIndex].calificacion = c;
+        alumnos[alumnoEditandoIndex].pref1 = document.getElementById('edit_pref1').value; alumnos[alumnoEditandoIndex].pref2 = document.getElementById('edit_pref2').value;
+        alumnos[alumnoEditandoIndex].pref3 = document.getElementById('edit_pref3').value; alumnos[alumnoEditandoIndex].pref4 = document.getElementById('edit_pref4').value;
+        alumnos[alumnoEditandoIndex].cal_talleres = calTalleres;
+        actualizarTabla(); guardar(); document.getElementById('modalEditar').style.display='none'; alumnoEditandoIndex = -1;
+        mostrarMensaje('✅ Actualizado', 'success');
+    };
+    document.getElementById('btnCancelarEdicion').onclick = () => { document.getElementById('modalEditar').style.display='none'; alumnoEditandoIndex = -1; };
+    document.getElementById('modalEditar').onclick = (e) => { if(e.target===document.getElementById('modalEditar')) document.getElementById('modalEditar').style.display='none'; };
+
+    document.getElementById('btnCargarEjemplo').onclick = () => {
+        if(alumnos.length > 0 && !confirm('¿Reemplazar la lista actual?')) return;
+        const talleres = ['circuitos', 'ofimatica', 'informatica', 'turismo'];
+        const nombres = ['Ana','Luis','Mario','Clara','Jose','Sofia','Carlos','Lucia','Pedro','Elena','Andres','Valeria','Diego','Camila','Fernando','Paula','Rosa','Miguel','Laura','Hector'];
+        const apellidos = ['Garcia','Martinez','Lopez','Hernandez','Perez','Gonzalez','Ramirez','Torres','Flores','Rivera'];
+        const shuffle = arr => [...arr].sort(() => Math.random() - 0.5);
+        alumnos = Array.from({ length: 170 }, (_, i) => {
+            const prefs = shuffle(talleres);
+            return { folio: `F-${String(i+1).padStart(3,'0')}`, nombre: `${apellidos[Math.floor(Math.random()*apellidos.length)]} ${apellidos[Math.floor(Math.random()*apellidos.length)]} ${nombres[Math.floor(Math.random()*nombres.length)]}`, calificacion: Math.floor(Math.random()*5)+6, genero: Math.random()>0.5?'Hombre':'Mujer', pref1: prefs[0], pref2: prefs[1], pref3: prefs[2], pref4: prefs[3], cal_talleres: { circuitos: Math.floor(Math.random()*11), ofimatica: Math.floor(Math.random()*11), informatica: Math.floor(Math.random()*11), turismo: Math.floor(Math.random()*11) }, taller_asignado: '', estado: '' };
+        });
+        ultimaDistribucion = null; calcularSiguienteFolio(); actualizarTabla(); guardar(); mostrarMensaje('✅ 170 alumnos cargados', 'success');
+    };
+    document.getElementById('btnLimpiarLista').onclick = () => { if(confirm('¿Borrar toda la lista?')) { alumnos=[]; ultimaDistribucion=null; calcularSiguienteFolio(); actualizarTabla(); guardar(); mostrarMensaje('Lista limpiada', 'info'); } };
+    document.getElementById('btnExportarAlumnos').onclick = () => {
+        if(alumnos.length === 0) return mostrarMensaje('No hay datos', 'error');
+        const h = ['Folio','Nombre','Calif','Genero','Circ','Ofim','Info','Tur','Pref1','Taller'];
+        const r = alumnos.map(a=>[a.folio,`"${a.nombre.replace(/"/g,'""')}"`,a.calificacion,a.genero,a.cal_talleres?.circuitos??0,a.cal_talleres?.ofimatica??0,a.cal_talleres?.informatica??0,a.cal_talleres?.turismo??0,a.pref1,a.taller_asignado||'-']);
+        const csv = [h.join(','),...r.map(x=>x.join(','))].join('\n');
+        const b = new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'}); const l = document.createElement('a'); l.href=URL.createObjectURL(b); l.download=`Alumnos_${new Date().toISOString().slice(0,10)}.csv`; l.click();
+        mostrarMensaje('📥 Exportado a CSV', 'success');
+    };
+    
+    // 🔧 IMPRIMIR LISTA ALUMNOS
+    document.getElementById('btnImprimirLista').onclick = () => {
+        if(alumnos.length === 0) return mostrarMensaje('No hay alumnos para imprimir', 'error');
+        const tabla = document.getElementById('tablaAlumnos');
+        const printWin = window.open('', '_blank');
+        printWin.document.write(`
+            <html><head><title>Lista de Alumnos</title>
+            <style>
+                body{font-family:Arial,sans-serif; padding:20px;}
+                table{width:100%; border-collapse:collapse;}
+                th,td{border:1px solid #333; padding:8px; text-align:left; font-size:11px;}
+                th{background:#f0f0f0;}
+                h2{text-align:center; margin-bottom:20px;}
+                .genero-h,.genero-m{padding:2px 6px; border-radius:4px; font-size:10px; font-weight:bold;}
+                .genero-h{background:#dbeafe;color:#1e3a8a;}
+                .genero-m{background:#fce7f3;color:#9d174d;}
+            </style></head><body>
+            <h2>📋 Lista de Alumnos Registrados</h2>
+            ${tabla.outerHTML.replace(/class="no-print"/g, '').replace(/<button[^>]*>.*?<\/button>/g, '')}
+            </body></html>`);
+        printWin.document.close();
+        printWin.print();
+    };
+
+    // ========== DISTRIBUCIÓN GRUPOS ==========
+    function mostrarGrupos(grupos, metodo) {
+        ultimaDistribucion = grupos;
+        ultimoMetodoDistribucion = metodo;
+        const c = document.getElementById('contenedorGrupos'); c.innerHTML=''; document.getElementById('resultadosGrupos').style.display='block';
+        
+        grupos.forEach((g,i) => {
+            if(!g.length) return; const h = g.filter(x=>x.genero==='Hombre').length; const m = g.length-h; const prom = (g.reduce((s,x)=>s+x.calificacion,0)/g.length).toFixed(1);
+            c.innerHTML += `<div class="grupo-card" data-grupo="${String.fromCharCode(65+i)}"><div class="grupo-header">Grupo ${String.fromCharCode(65+i)} <span>${g.length}/${alumnosPorGrupo}</span></div><div class="stats"><span>H:${h} | M:${m} | Prom:${prom}</span></div><div class="grupo-body">${g.map(x=>`<div class="alumno-item"><span>${x.folio} - ${x.nombre}</span><span>${x.calificacion}</span></div>`).join('')}</div></div>`;
+        });
+        
+        generarCheckboxesGrupos();
+        guardar();
+    }
+    function shuffle(arr) { return arr.sort(() => Math.random() - 0.5); }
+    function distribuir(metodo) {
+        if(!appUnlocked) return mostrarMensaje('Active el sistema primero', 'error');
+        if(alumnos.length === 0) return mostrarMensaje('No hay alumnos para distribuir', 'error');
+        
+        let lista;
+        if(metodo==='aleatorio') lista = shuffle([...alumnos]);
+        else if(metodo==='calificacion') lista = [...alumnos].sort((a,b)=>b.calificacion-a.calificacion);
+        else if(metodo==='genero') {
+            let h=shuffle(alumnos.filter(x=>x.genero==='Hombre')), m=shuffle(alumnos.filter(x=>x.genero==='Mujer')), mix=[]; 
+            while(mix.length<alumnos.length){if(h.length)mix.push(h.pop());if(m.length)mix.push(m.pop());} lista=mix;
+        }
+        mostrarGrupos(lista.reduce((acc,curr,i)=>{(acc[i%numGrupos]||(acc[i%numGrupos]=[])).push(curr);return acc;},[]), metodo);
+    }
+    
+    document.getElementById('btnDistribuirAleatorio').onclick = () => distribuir('aleatorio');
+    document.getElementById('btnDistribuirPorCalificacion').onclick = () => distribuir('calificacion');
+    document.getElementById('btnDistribuirPorGenero').onclick = () => distribuir('genero');
+
+    // 🔧 CONFIGURACIÓN CON AUTO-AJUSTE
+    document.getElementById('btnConfigurarGrupos').onclick = () => {
+        document.getElementById('cfgNumGrupos').value = numGrupos;
+        document.getElementById('cfgAlumnosGrupo').value = alumnosPorGrupo;
+        document.getElementById('modalConfig').style.display = 'flex';
+    };
+    document.getElementById('btnGuardarConfigGrupos').onclick = () => {
+        const n = parseInt(document.getElementById('cfgNumGrupos').value);
+        const m = parseInt(document.getElementById('cfgAlumnosGrupo').value);
+        if(n>=1 && n<=26 && m>0) { 
+            numGrupos=n; alumnosPorGrupo=m; guardar(); mostrarMensaje('✅ Configuración guardada','success'); 
+            if(ultimaDistribucion) {
+                mostrarMensaje('🔄 Reajustando grupos con nueva configuración...', 'info');
+                setTimeout(() => distribuir(ultimoMetodoDistribucion), 300);
+            }
+        } else mostrarMensaje('❌ Valores inválidos','error');
+        document.getElementById('modalConfig').style.display='none';
+    };
+    document.getElementById('btnCerrarConfig').onclick = () => document.getElementById('modalConfig').style.display='none';
+    document.getElementById('modalConfig').onclick = (e) => { if(e.target===document.getElementById('modalConfig')) document.getElementById('modalConfig').style.display='none'; };
+
+    // 🔧 IMPRIMIR GRUPOS SELECCIONADOS O TODOS
+    function generarCheckboxesGrupos() {
+        const cont = document.getElementById('groupCheckboxes');
+        cont.innerHTML = '<label><input type="checkbox" id="checkAllGrupos" checked onchange="toggleAllGroupChecks(this.checked)"> Todos</label>';
+        ultimaDistribucion?.forEach((_, i) => {
+            cont.innerHTML += `<label><input type="checkbox" class="group-check" value="${i}" checked onchange="updateGroupPrintUI()"> Grupo ${String.fromCharCode(65+i)}</label>`;
+        });
+        document.getElementById('printGroupControls').style.display = 'block';
+    }
+    window.toggleAllGroupChecks = function(checked) {
+        document.querySelectorAll('.group-check').forEach(cb => cb.checked = checked);
+        updateGroupPrintUI();
+    };
+    function updateGroupPrintUI() {
+        const checks = document.querySelectorAll('.group-check');
+        const allChecked = [...checks].every(c => c.checked);
+        document.getElementById('checkAllGrupos').checked = allChecked;
+        document.getElementById('checkAllGrupos').indeterminate = [...checks].some(c => c.checked) && !allChecked;
+    }
+    function imprimirGrupos(seleccionados = false) {
+        const cards = document.querySelectorAll('#contenedorGrupos .grupo-card');
+        if(seleccionados) {
+            const selected = [...document.querySelectorAll('.group-check:checked')].map(c => c.value);
+            cards.forEach(c => c.classList.toggle('hide-print', !selected.includes(c.dataset.grupo)));
+        } else {
+            cards.forEach(c => c.classList.remove('hide-print'));
+        }
+        window.print();
+        setTimeout(() => cards.forEach(c => c.classList.remove('hide-print')), 1000);
+    }
+    document.getElementById('btnPrintAllGroups').onclick = () => imprimirGrupos(false);
+    document.getElementById('btnPrintSelectedGroups').onclick = () => imprimirGrupos(true);
+
+    // ========== DISTRIBUCIÓN DE TALLERES POR LOTES ==========
+    function calcularPrioridad(alumno, taller) {
+        const prefs = [alumno.pref1, alumno.pref2, alumno.pref3, alumno.pref4];
+        const pos = prefs.indexOf(taller) + 1;
+        if(pos === 0) return { prioridad: 5, puntaje: -1 };
+        const nota = alumno.calificacion;
+        let p = 5, punt = 0;
+        if(pos===1 && nota>=9) { p=1; punt=100; }
+        else if(pos===2 && nota===8) { p=2; punt=75; }
+        else if(pos===3 && nota===7) { p=3; punt=50; }
+        else if(pos===4 && nota===6) { p=4; punt=25; }
+        else { punt = (nota*10) + ((5-pos)*5); p = punt>=90?1:punt>=70?2:punt>=50?3:punt>=30?4:5; }
+        return { prioridad: p, puntaje: punt, pos };
+    }
+
+    function actualizarFiltroLotes() {
+        const sel = document.getElementById('filtroLoteDistribucion');
+        const printSel = document.getElementById('printLoteSelect');
+        sel.innerHTML = '<option value="">Todos los lotes</option>';
+        printSel.innerHTML = '<option value="all">Todos los lotes</option>';
+        if(!gruposDistribuidos) return;
+        const L = configDistribucion.gruposPorLote;
+        const totalGrupos = gruposDistribuidos.length;
+        const numLotes = Math.ceil(totalGrupos / L);
+        for(let i=0; i<numLotes; i++) {
+            const inicio = i*L;
+            const fin = Math.min(inicio+L, totalGrupos);
+            const letras = Array.from({length: fin-inicio}, (_, k) => String.fromCharCode(65 + inicio + k)).join('');
+            const opt = `<option value="${i}">Lote ${i+1} (${letras})</option>`;
+            sel.innerHTML += opt;
+            printSel.innerHTML += opt;
+        }
+    }
+
+    document.getElementById('btnCargarGruposDistribucion').onclick = () => {
+        if(!appUnlocked) return mostrarMensaje('Active el sistema', 'error');
+        if(!ultimaDistribucion || ultimaDistribucion.length===0) return mostrarMensaje('Primero distribuya grupos', 'error');
+        gruposDistribuidos = ultimaDistribucion.map(g=>[...g]); distribucionTalleres = {};
+        configDistribucion.alumnosPorTallerGrupo = parseInt(document.getElementById('alumnosPorTallerGrupo').value)||5;
+        configDistribucion.gruposPorLote = parseInt(document.getElementById('gruposPorLote').value)||3;
+        actualizarFiltroLotes();
+        renderizarDistribucionTalleres(); actualizarInfoDistribucion(); mostrarMensaje('✅ Grupos cargados','success');
+    };
+
+    document.getElementById('btnDistribuirTalleresGrupos').onclick = () => {
+        if(!gruposDistribuidos) return mostrarMensaje('Cargue grupos primero','error');
+        distribucionTalleres = {}; const talleres = ['circuitos','ofimatica','informatica','turismo']; const nombres = {circuitos:'⚡ Circuitos',ofimatica:'📑 Ofimática',informatica:'🖥️ Informática',turismo:'🌎 Turismo'};
+        talleres.forEach(t => { distribucionTalleres[t]={}; gruposDistribuidos.forEach((_,i)=>{ distribucionTalleres[t][String.fromCharCode(65+i)]=[]; }); });
+        
+        const {alumnosPorTallerGrupo:N, gruposPorLote:L} = configDistribucion;
+        talleres.forEach(taller => {
+            const candidatos = [];
+            gruposDistribuidos.forEach((g,iG) => {
+                g.forEach(a => {
+                    const pri = calcularPrioridad(a,taller);
+                    if(pri.puntaje>=0) candidatos.push({...a, grupo:String.fromCharCode(65+iG), idxG:iG, pri:pri.prioridad, punt:pri.puntaje, pos:pri.pos});
+                });
+            });
+            candidatos.sort((a,b)=>a.pri!==b.pri?a.pri-b.pri:b.punt!==a.punt?b.punt-a.punt:b.calificacion-a.calificacion);
+            
+            let contadores = {}; gruposDistribuidos.forEach((_,i)=>contadores[String.fromCharCode(65+i)]=0);
+            candidatos.forEach(c => {
+                const lote = Math.floor(c.idxG/L); const inicio = lote*L; const fin = Math.min(inicio+L,gruposDistribuidos.length);
+                let enLote = 0; for(let i=inicio;i<fin;i++) enLote += distribucionTalleres[taller][String.fromCharCode(65+i)].length;
+                if(contadores[c.grupo]<N && enLote<N*L) {
+                    distribucionTalleres[taller][c.grupo].push(c); contadores[c.grupo]++;
+                    const real = alumnos.find(x=>x.folio===c.folio);
+                    if(real){real.taller_asignado=nombres[taller];real.estado='Asignado';real.grupo_asignado=c.grupo;}
+                }
+            });
+        });
+        renderizarDistribucionTalleres(); actualizarInfoDistribucion(); guardar(); mostrarMensaje('✅ Distribución completada','success');
+    };
+
+    function renderizarDistribucionTalleres() {
+        const cont = document.getElementById('contenedorDistribucionTalleres'); cont.innerHTML='';
+        const tF = document.getElementById('filtroTallerDistribucion').value; const lF = document.getElementById('filtroLoteDistribucion').value;
+        const talleres = ['circuitos','ofimatica','informatica','turismo']; const iconos = {circuitos:'⚡',ofimatica:'📑',informatica:'🖥️',turismo:'🌎'};
+        let total=0;
+        talleres.forEach(t => {
+            if(tF && t!==tF) return; let html='', totT=0;
+            gruposDistribuidos?.forEach((_,i)=>{
+                if(lF !== "" && Math.floor(i/configDistribucion.gruposPorLote) !== parseInt(lF)) return;
+                const g = String.fromCharCode(65+i); 
+                const asig = distribucionTalleres[t]?.[g]||[]; totT+=asig.length; total+=asig.length;
+                if(asig.length>0) html += `<div style="margin-bottom:12px;padding:10px;background:#f8fafc;border-radius:12px;"><div style="font-weight:600;color:#1e3c72;">Grupo ${g} <span style="font-weight:400;color:#64748b;">(${asig.length}/${configDistribucion.alumnosPorTallerGrupo})</span></div>${asig.map(a=>`<div style="font-size:0.8rem;padding:4px 0;border-bottom:1px dashed #e2e8f0;display:flex;justify-content:space-between;"><span>${a.folio} - ${a.nombre.split(' ')[0]}</span><span class="priority-badge p${a.pri}">P${a.pri}·${a.pos}ª·${a.calificacion}</span></div>`).join('')}</div>`;
+            });
+            if(html) cont.innerHTML += `<div class="grupo-card"><div class="grupo-header">${iconos[t]} ${t.charAt(0).toUpperCase()+t.slice(1)} <span style="background:rgba(255,255,255,0.2);padding:4px 12px;border-radius:20px;font-size:0.9rem;">Total: ${totT}</span></div><div class="grupo-body" style="max-height:500px;">${html}</div></div>`;
+        });
+        if(cont.innerHTML==='') cont.innerHTML='<div style="grid-column:1/-1;text-align:center;padding:40px;color:#64748b;">Ejecute la distribución</div>';
+    }
+    function actualizarInfoDistribucion(){ let t=0; Object.values(distribucionTalleres).forEach(x=>Object.values(x).forEach(y=>t+=y.length)); document.getElementById('infoDistribucion').textContent=gruposDistribuidos?`📊 ${t} asignados`:''; }
+    document.getElementById('filtroTallerDistribucion').onchange = renderizarDistribucionTalleres;
+    document.getElementById('filtroLoteDistribucion').onchange = renderizarDistribucionTalleres;
+    
+    // 🔧 IMPRIMIR TALLERES CON FILTROS
+    document.getElementById('btnImprimirDistTalleres').onclick = () => {
+        const tSel = document.getElementById('printTallerSelect').value;
+        const lSel = document.getElementById('printLoteSelect').value;
+        const cards = document.querySelectorAll('#contenedorDistribucionTalleres .grupo-card');
+        cards.forEach(card => {
+            const taller = card.querySelector('.grupo-header').textContent.toLowerCase().includes('circuitos') ? 'circuitos' :
+                           card.querySelector('.grupo-header').textContent.toLowerCase().includes('ofim') ? 'ofimatica' :
+                           card.querySelector('.grupo-header').textContent.toLowerCase().includes('info') ? 'informatica' : 'turismo';
+            
+            let mostrar = true;
+            if(tSel !== 'all' && !taller.includes(tSel)) mostrar = false;
+            
+            if(lSel !== 'all') {
+                const loteNum = parseInt(lSel);
+                const grupoLetra = [...card.querySelectorAll('div > div > div:first-child span')].map(el => el.textContent.match(/Grupo ([A-Z])/)?.[1]);
+                // Simplificación: ocultar si el grupo no pertenece al lote seleccionado
+                // Para evitar complejidad, usamos el filtro visual directo
+                const contenido = card.innerHTML.toLowerCase();
+                const gruposLote = [];
+                const L = configDistribucion.gruposPorLote;
+                const inicio = loteNum*L;
+                for(let k=inicio; k<Math.min(inicio+L, gruposDistribuidos?.length || 26); k++) gruposLote.push(String.fromCharCode(65+k));
+                const enLote = gruposLote.some(g => contenido.includes(`grupo ${g}`));
+                if(!enLote) mostrar = false;
+            }
+            card.classList.toggle('hide-print', !mostrar);
+        });
+        window.print();
+        setTimeout(() => cards.forEach(c => c.classList.remove('hide-print')), 1000);
+    };
+
+    document.getElementById('btnExportarDistribucionTalleres').onclick = () => { if(!distribucionTalleres || Object.keys(distribucionTalleres).length===0) return mostrarMensaje('Nada que exportar','error'); let h=`<html><head><meta charset="UTF-8"><style>body{font-family:Arial;font-size:11px;}table{border-collapse:collapse;width:100%;}th,td{border:1px solid #333;padding:6px;}</style></head><body><h2>Distribución Talleres</h2>`; ['circuitos','ofimatica','informatica','turismo'].forEach(t=>{ h+=`<h3>${t}</h3><table><tr><th>Grupo</th><th>Folio</th><th>Nombre</th><th>Calif</th><th>Prioridad</th></tr>`; gruposDistribuidos?.forEach((_,i)=>{ const g=String.fromCharCode(65+i); distribucionTalleres[t][g].forEach(a=>h+=`<tr><td>${g}</td><td>${a.folio}</td><td>${a.nombre}</td><td>${a.calificacion}</td><td>P${a.pri}</td></tr>`); }); h+='</table>'; }); h+='</body></html>'; const b=new Blob([h],{type:'application/vnd.ms-excel'}); const l=document.createElement('a'); l.href=URL.createObjectURL(b); l.download=`Dist_Talleres_${new Date().toISOString().slice(0,10)}.xls`; l.click(); mostrarMensaje('📥 Exportado','success'); };
+    document.getElementById('btnResetDistribucionTalleres').onclick = () => { if(!confirm('¿Resetear?')) return; alumnos.forEach(a=>{if(a.estado==='Asignado'){a.taller_asignado='';a.estado='';delete a.grupo_asignado;}}); distribucionTalleres={}; renderizarDistribucionTalleres(); actualizarInfoDistribucion(); guardar(); mostrarMensaje('🔄 Reset','info'); };
+
+    // ========== AJUSTES & TABS ==========
+    document.getElementById('btnActivarSistema').onclick = () => { if(document.getElementById('serialActivacion').value==="E030420261252CH"){appUnlocked=true;guardar();location.reload();} else mostrarMensaje('Serial incorrecto','error'); };
+    document.getElementById('btnGuardarConfig').onclick = () => { configuracion.escuela=document.getElementById('escuela').value;configuracion.ciclo=document.getElementById('ciclo').value;configuracion.director=document.getElementById('director').value;guardar();mostrarMensaje('Config guardada','success'); };
+    document.getElementById('btnExportarBD').onclick = () => { const b=new Blob([JSON.stringify({alumnos,ultimaDistribucion,configuracion,appUnlocked,numGrupos,alumnosPorGrupo,cuposTalleres,distribucionTalleres})],{type:'json'});const l=document.createElement('a');l.href=URL.createObjectURL(b);l.download='Backup.json';l.click(); };
+    document.getElementById('btnImportarBD').onclick = () => document.getElementById('fileImport').click();
+    document.getElementById('fileImport').onchange = (e) => { const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.alumnos||!Array.isArray(d.alumnos))throw new Error('Formato inválido');localStorage.setItem('sistemaEscolar',JSON.stringify(d));location.reload();}catch(err){mostrarMensaje('Error: '+err.message,'error');}};r.readAsText(f);e.target.value=''; };
+
+    document.querySelectorAll('.tab-button').forEach(b => b.onclick = () => {
+        if(!appUnlocked && b.dataset.tab!=='ajustes') return mostrarMensaje('Active el sistema','error');
+        document.querySelectorAll('.tab-button').forEach(x=>x.classList.remove('active'));b.classList.add('active');
+        document.querySelectorAll('.tab-content').forEach(x=>x.classList.remove('active'));document.getElementById('tab-'+b.dataset.tab).classList.add('active');
+    });
+    document.getElementById('buscadorAlumnos').oninput = e => { filtroBusqueda=e.target.value; paginaActual=1; actualizarTabla(); };
+    document.getElementById('filtroGenero').onchange = e => { filtroGenero=e.target.value; paginaActual=1; actualizarTabla(); };
+    document.getElementById('filtroTaller').onchange = e => { filtroTaller=e.target.value; paginaActual=1; actualizarTabla(); };
+    document.getElementById('btnPaginaAnterior').onclick = () => { if(paginaActual>1){paginaActual--;actualizarTabla();} };
+    document.getElementById('btnPaginaSiguiente').onclick = () => { const tp=Math.ceil(obtenerAlumnosFiltrados().length/POR_PAGINA); if(paginaActual<tp){paginaActual++;actualizarTabla();} };
+    
+    const nombreInput = document.getElementById('nombre');
+    nombreInput.addEventListener('input', function() {
+        this.style.width = 'auto';
+        const newWidth = Math.max(180, (this.value.length * 8.5) + 30);
+        this.style.width = Math.min(newWidth, window.innerWidth * 0.5) + 'px';
+    });
+    
+    cargar();
+</script>
+</body>
+</html>
